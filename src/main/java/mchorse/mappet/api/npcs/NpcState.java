@@ -23,6 +23,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,11 +31,21 @@ import java.util.Map;
 
 public class NpcState implements INBTSerializable<NBTTagCompound>
 {
+    private static final String ALWAYS_SHOW_NAME = "AlwaysShowName";
 
     /* Meta */
     public ValueString stateName = new ValueString("StateName", "");
 
     public ValueString id = new ValueString("Id", "");
+
+    public static final int MAX_NAME_LENGTH = 256;
+
+    public ValueString name = new ValueString("Name", "");
+    public boolean hasName;
+    @Nullable
+    private Boolean alwaysShowName;
+    public NBTTagCompound equipment = new NBTTagCompound();
+    public boolean hasEquipment;
 
     public States states = new States(); //TODO make it work with ValueAPI
 
@@ -473,6 +484,21 @@ public class NpcState implements INBTSerializable<NBTTagCompound>
         return true;
     }
 
+    public boolean hasAlwaysShowName()
+    {
+        return this.alwaysShowName != null;
+    }
+
+    public boolean isAlwaysShowName()
+    {
+        return Boolean.TRUE.equals(this.alwaysShowName);
+    }
+
+    public void setAlwaysShowName(boolean alwaysShowName)
+    {
+        this.alwaysShowName = alwaysShowName;
+    }
+
     @Override
     public NBTTagCompound serializeNBT()
     {
@@ -491,6 +517,12 @@ public class NpcState implements INBTSerializable<NBTTagCompound>
         }
 
         this.serializer.toNBT(tag);
+        if (this.hasName) { tag.setString("Name", this.name.get()); }
+        if (this.hasAlwaysShowName() && (all || options.contains("always_show_name")))
+        {
+            tag.setBoolean(ALWAYS_SHOW_NAME, this.isAlwaysShowName());
+        }
+        if (this.hasEquipment && (all || options.contains("equipment"))) { tag.setTag("Equipment", this.equipment.copy()); }
 
         if (all || options.contains("states"))
         {
@@ -586,6 +618,21 @@ public class NpcState implements INBTSerializable<NBTTagCompound>
     public void deserializeNBT(NBTTagCompound tag)
     {
         this.serializer.fromNBT(tag);
+        if (tag.hasKey("Name", Constants.NBT.TAG_STRING))
+        {
+            String name = tag.getString("Name");
+            this.name.set(name.substring(0, Math.min(name.length(), MAX_NAME_LENGTH)));
+            this.hasName = true;
+        }
+        if (tag.hasKey(ALWAYS_SHOW_NAME, Constants.NBT.TAG_BYTE))
+        {
+            this.setAlwaysShowName(tag.getBoolean(ALWAYS_SHOW_NAME));
+        }
+        if (tag.hasKey("Equipment", Constants.NBT.TAG_COMPOUND))
+        {
+            this.equipment = tag.getCompoundTag("Equipment").copy();
+            this.hasEquipment = true;
+        }
 
         if (tag.hasKey("States"))
         {

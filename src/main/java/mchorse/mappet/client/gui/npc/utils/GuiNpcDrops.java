@@ -26,6 +26,7 @@ public class GuiNpcDrops extends GuiElement
         super(mc);
 
         GuiLabel label = Elements.label(IKey.lang("mappet.gui.npcs.drops.title"));
+        label.tooltip(IKey.lang("mappet.gui.npcs.drops.title.tooltip"));
         GuiIconElement add = new GuiIconElement(mc, Icons.ADD, (b) -> this.addDrop(new NpcDrop(), true));
         add.flex().wh(10, 8);
 
@@ -52,6 +53,7 @@ public class GuiNpcDrops extends GuiElement
 
         chance.setValue(drop.chance * 100);
         chance.limit(0, 100).flex().h(24);
+        chance.tooltip(IKey.lang("mappet.gui.npcs.drops.chance.tooltip"));
         slot.callback = (stack) -> drop.stack = stack.copy();
         slot.setStack(drop.stack);
         row.context(() -> new GuiSimpleContextMenu(this.mc).action(Icons.REMOVE, IKey.lang("mappet.gui.npcs.drops.context.remove"), () ->

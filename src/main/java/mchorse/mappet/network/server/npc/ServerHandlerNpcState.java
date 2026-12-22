@@ -12,9 +12,17 @@ public class ServerHandlerNpcState extends ServerMessageHandler<PacketNpcState>
     @Override
     public void run(EntityPlayerMP player, PacketNpcState message)
     {
+        if (!player.isEntityAlive()
+            || (mchorse.mappet.Mappet.npcsToolOnlyOP.get() && !mchorse.mclib.utils.OpHelper.isPlayerOp(player))
+            || (mchorse.mappet.Mappet.npcsToolOnlyCreative.get() && !player.capabilities.isCreativeMode)
+            || (player.getHeldItemMainhand().getItem() != mchorse.mappet.Mappet.npcTool
+                && player.getHeldItemOffhand().getItem() != mchorse.mappet.Mappet.npcTool))
+        {
+            return;
+        }
         Entity npc = player.world.getEntityByID(message.entityId);
 
-        if (npc instanceof EntityNpc)
+        if (npc instanceof EntityNpc && npc.isEntityAlive())
         {
             NpcState state = new NpcState();
 

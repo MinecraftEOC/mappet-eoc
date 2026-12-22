@@ -12,6 +12,7 @@ import net.minecraft.util.math.Vec3d;
 
 public class GuiNpcRespawnPanel extends GuiNpcPanel
 {
+    public final mchorse.mclib.client.gui.framework.elements.GuiElement triggers = new mchorse.mclib.client.gui.framework.elements.GuiElement(this.mc);
     public GuiToggleElement respawn;
     public GuiTrackpadElement respawnDelay;
     public GuiToggleElement respawnOnCoordinates;
@@ -22,18 +23,20 @@ public class GuiNpcRespawnPanel extends GuiNpcPanel
     public GuiNpcRespawnPanel(Minecraft mc)
     {
         super(mc);
+        this.triggers.flex().column(ROW_GAP).vertical().stretch();
 
-        this.respawn = new GuiToggleElement(mc, IKey.lang("mappet.gui.npcs.respawn.respawn"), (b) -> this.state.respawn.set(b.isToggled()));
+        this.respawn = this.settingToggle("mappet.gui.npcs.respawn.respawn", (b) -> this.state.respawn.set(b.isToggled()));
         this.respawnDelay = new GuiTrackpadElement(mc, (v) -> this.state.respawnDelay.set(v.intValue()));
         this.respawnDelay.integer().limit(0);
-        this.respawnOnCoordinates = new GuiToggleElement(mc, IKey.lang("mappet.gui.npcs.respawn.respawn_on_coordinates"), (b) -> this.state.respawnOnCoordinates.set(b.isToggled()));
+        this.respawnOnCoordinates = this.settingToggle("mappet.gui.npcs.respawn.respawn_on_coordinates", (b) -> this.state.respawnOnCoordinates.set(b.isToggled()));
         this.respawnCoordinates = new GuiVecPosElement(mc, (pos) ->
         {
             this.state.respawnPosX.set(pos.x);
             this.state.respawnPosY.set(pos.y);
             this.state.respawnPosZ.set(pos.z);
         });
-        this.respawnSaveUUID = new GuiToggleElement(mc, IKey.lang("mappet.gui.npcs.respawn.respawn_save_uuid"), (b) ->
+        this.respawnCoordinates.tooltip(IKey.lang("mappet.gui.npcs.respawn.coordinates.tooltip"));
+        this.respawnSaveUUID = this.settingToggle("mappet.gui.npcs.respawn.same_uuid", (b) ->
         {
             this.state.respawnSaveUUID.set(b.isToggled());
 
@@ -46,11 +49,10 @@ public class GuiNpcRespawnPanel extends GuiNpcPanel
         });
         this.triggerRespawn = new GuiTriggerElement(mc);
 
-        this.add(this.respawn);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.respawn.respawn_delay")), this.respawnDelay);
+        this.add(Elements.row(mc, TOGGLE_ROW_GAP, this.respawn, this.respawnSaveUUID));
+        this.add(this.settingLabel("mappet.gui.npcs.respawn.respawn_delay"), this.respawnDelay);
         this.add(this.respawnOnCoordinates, this.respawnCoordinates);
-        this.add(this.respawnSaveUUID);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.respawn.respawn_trigger")).background().marginTop(12).marginBottom(5), this.triggerRespawn);
+        this.triggers.add(this.labeledTrigger("mappet.gui.npcs.respawn.respawn_trigger", this.triggerRespawn));
     }
 
     @Override

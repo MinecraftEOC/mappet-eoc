@@ -70,7 +70,7 @@ public class ItemNpcTool extends Item
             }
             else
             {
-                Dispatcher.sendTo(new PacketNpcState(target.getEntityId(), npc.getState().serializeNBT()), (EntityPlayerMP) player);
+                Dispatcher.sendTo(new PacketNpcState(target.getEntityId(), npc.getStateForEditing().serializeNBT()), (EntityPlayerMP) player);
             }
 
             return true;
@@ -158,7 +158,7 @@ public class ItemNpcTool extends Item
 
             if (!player.isSneaking())
             {
-                Dispatcher.sendTo(new PacketNpcState(entity.getEntityId(), entity.getState().serializeNBT()), (EntityPlayerMP) player);
+                Dispatcher.sendTo(new PacketNpcState(entity.getEntityId(), entity.getStateForEditing().serializeNBT()), (EntityPlayerMP) player);
             }
         }
 

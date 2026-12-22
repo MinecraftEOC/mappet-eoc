@@ -1,20 +1,19 @@
 package mchorse.mappet.client.gui.npc;
 
 import mchorse.mappet.api.npcs.NpcState;
-import mchorse.mclib.client.gui.framework.elements.GuiElement;
 import mchorse.mclib.client.gui.framework.elements.GuiScrollElement;
-import mchorse.mclib.client.gui.framework.elements.IGuiElement;
-import mchorse.mclib.client.gui.utils.Elements;
 import mchorse.mclib.client.gui.utils.ScrollDirection;
-import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.Minecraft;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class GuiNpcEditor extends GuiScrollElement
 {
+    private static final int MAIN_ZONE_WIDTH = 312;
+    private static final int ZONE_WIDTH = 260;
+    private static final int ZONE_GAP = 10;
+
+    private final GuiScrollElement triggers;
     private NpcState state;
+    private GuiNpcEquipmentPanel equipment;
 
     private GuiNpcMetaPanel meta;
     private GuiNpcGeneralPanel general;
@@ -39,36 +38,34 @@ public class GuiNpcEditor extends GuiScrollElement
         this.behavior = new GuiNpcBehaviorPanel(mc);
         this.respawn = new GuiNpcRespawnPanel(mc);
 
-        this.flex().column(5).scroll().width(180).padding(15);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.meta.title")).background().marginBottom(6));
-        this.addChildren(this.meta);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.general.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.general);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.health.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.health);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.damage.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.damage);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.movement.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.movement);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.behavior.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.behavior);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.respawn.title")).background().marginBottom(6).marginTop(24));
-        this.addChildren(this.respawn);
+        this.equipment = new GuiNpcEquipmentPanel(mc);
+        this.general.morphChanged = () -> this.equipment.set(this.state);
+        int additionalOffset = MAIN_ZONE_WIDTH + ZONE_GAP;
+        GuiScrollElement main = this.zone(0, MAIN_ZONE_WIDTH);
+        GuiScrollElement additional = this.zone(additionalOffset, ZONE_WIDTH);
+        this.triggers = this.zone(additionalOffset + ZONE_WIDTH + ZONE_GAP, ZONE_WIDTH);
+
+        main.add(this.meta, this.general, this.health, this.damage, this.behavior, this.respawn, this.equipment);
+        additional.add(this.general.additional, this.movement);
+        this.triggers.add(this.behavior.triggers, this.respawn.triggers);
+        this.add(main, additional, this.triggers);
     }
 
-    private void addChildren(GuiElement element)
+    private GuiScrollElement zone(int offset, int width)
     {
-        List<IGuiElement> elements = new ArrayList<IGuiElement>(element.getChildren());
+        GuiScrollElement zone = new GuiScrollElement(this.mc);
+        zone.flex().relative(this).x(offset)
+            .w(width).h(1F, -this.scroll.getScrollbarWidth())
+            .column(GuiNpcPanel.BLOCK_GAP).vertical().stretch().scroll().padding(10);
+        return zone;
+    }
 
-        for (IGuiElement child : elements)
-        {
-            if (child instanceof GuiElement)
-            {
-                ((GuiElement) child).removeFromParent();
-
-                this.add(child);
-            }
-        }
+    @Override
+    public void resize()
+    {
+        super.resize();
+        this.scroll.scrollSize = this.triggers.area.ex() - this.area.x;
+        this.scroll.clamp();
     }
 
     public void set(NpcState state)
@@ -82,6 +79,7 @@ public class GuiNpcEditor extends GuiScrollElement
         this.movement.set(state);
         this.behavior.set(state);
         this.respawn.set(state);
+        this.equipment.set(state);
 
         this.resize();
     }

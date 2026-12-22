@@ -45,6 +45,8 @@ public class RenderNpc extends RenderLiving<EntityNpc>
         entity.renderYawOffset = bodyYaw;
         entity.prevRenderYawOffset = bodyPrevYaw;
 
+        if (entity.hasCustomName()) { this.renderName(entity, x, y, z); }
+
         this.renderLeash(entity, x, y, z, yawHead, partialTicks);
     }
 

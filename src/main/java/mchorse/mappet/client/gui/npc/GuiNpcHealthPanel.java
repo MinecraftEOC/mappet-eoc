@@ -3,7 +3,6 @@ package mchorse.mappet.client.gui.npc;
 import mchorse.mappet.api.npcs.NpcState;
 import mchorse.mclib.client.gui.framework.elements.input.GuiTrackpadElement;
 import mchorse.mclib.client.gui.utils.Elements;
-import mchorse.mclib.client.gui.utils.keys.IKey;
 import net.minecraft.client.Minecraft;
 
 public class GuiNpcHealthPanel extends GuiNpcPanel
@@ -26,10 +25,12 @@ public class GuiNpcHealthPanel extends GuiNpcPanel
         this.regenFrequency = new GuiTrackpadElement(mc, (v) -> this.state.regenFrequency.set(v.intValue()));
         this.regenFrequency.limit(1).integer();
 
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.health.max_hp")), this.maxHealth);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.health.hp")), this.health);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.health.regen_delay")), this.regenDelay);
-        this.add(Elements.label(IKey.lang("mappet.gui.npcs.health.regen_frequency")), this.regenFrequency);
+        this.add(Elements.row(mc, 5,
+            this.labeledNumber("mappet.gui.npcs.health.max_hp", this.maxHealth),
+            this.labeledNumber("mappet.gui.npcs.health.hp", this.health)));
+        this.add(Elements.row(mc, 5,
+            this.labeledNumber("mappet.gui.npcs.health.regen_delay", this.regenDelay),
+            this.labeledNumber("mappet.gui.npcs.health.regen_frequency", this.regenFrequency)));
     }
 
     @Override

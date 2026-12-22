@@ -51,6 +51,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.registry.IEntityAdditionalSpawnData;
 import net.minecraftforge.fml.relauncher.Side;
@@ -430,8 +431,36 @@ public class EntityNpc extends EntityCreature implements IEntityAdditionalSpawnD
         return this.state;
     }
 
+    @Override
+    public void setAlwaysRenderNameTag(boolean alwaysRenderNameTag)
+    {
+        super.setAlwaysRenderNameTag(alwaysRenderNameTag);
+
+        if (this.state != null)
+        {
+            this.state.setAlwaysShowName(alwaysRenderNameTag);
+        }
+    }
+
+    public NpcState getStateForEditing()
+    {
+        this.state.name.set(this.getCustomNameTag());
+        this.state.hasName = true;
+        this.state.setAlwaysShowName(this.getAlwaysRenderNameTag());
+        this.state.hasEquipment = true;
+        for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values())
+        {
+            this.state.equipment.setTag(slot.getName(), this.getItemStackFromSlot(slot).writeToNBT(new NBTTagCompound()));
+        }
+        return this.state;
+    }
+
     public void setState(NpcState state, boolean notify)
     {
+        if (state == this.state && !this.world.isRemote)
+        {
+            this.getStateForEditing();
+        }
         notify = true;
         // I added this because it is fine if it always notified the clients.
         // If I faced issues later I can revert this and check all usages of this method
@@ -439,6 +468,27 @@ public class EntityNpc extends EntityCreature implements IEntityAdditionalSpawnD
 
         this.state = new NpcState();
         this.state.deserializeNBT(state.serializeNBT());
+
+        if (!this.world.isRemote)
+        {
+            if (state.hasName) { this.setCustomNameTag(state.name.get()); }
+            if (state.hasAlwaysShowName())
+            {
+                this.setAlwaysRenderNameTag(state.isAlwaysShowName());
+            }
+            if (state.hasEquipment)
+            {
+                for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values())
+                {
+                    if (state.equipment.hasKey(slot.getName(), 10))
+                    {
+                        net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(state.equipment.getCompoundTag(slot.getName()));
+                        stack.setCount(Math.min(stack.getCount(), stack.getMaxStackSize()));
+                        this.setItemStackToSlot(slot, stack.copy());
+                    }
+                }
+            }
+        }
 
         /* Set */
         this.getAttributeMap().getAttributeInstance(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(this.state.pathDistance.get());
@@ -795,7 +845,7 @@ public class EntityNpc extends EntityCreature implements IEntityAdditionalSpawnD
         {
             super.writeEntityToNBT(tag);
 
-            tag.setTag("State", this.state.serializeNBT());
+            tag.setTag("State", this.getStateForEditing().serializeNBT());
         }
     }
 
@@ -814,6 +864,16 @@ public class EntityNpc extends EntityCreature implements IEntityAdditionalSpawnD
             state.states.deserializeNBT(tag.getCompoundTag("States"));
         }
 
+        if (tag.hasKey("CustomName", Constants.NBT.TAG_STRING))
+        {
+            state.name.set(tag.getString("CustomName"));
+            state.hasName = true;
+        }
+        if (tag.hasKey("CustomNameVisible", Constants.NBT.TAG_BYTE))
+        {
+            state.setAlwaysShowName(tag.getBoolean("CustomNameVisible"));
+        }
+        state.hasEquipment = false;
         this.setState(state, false);
 
         if (tag.hasKey("NpcId"))
